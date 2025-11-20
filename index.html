@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RiskPredict Pro | Software Project Risk Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --warning: #f72585;
+            --danger: #e63946;
+            --dark: #1d3557;
+            --light: #f8f9fa;
+            --sidebar: #1d3557;
+            --header: #457b9d;
+            --card-bg: #ffffff;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            min-height: 100vh;
+        }
+        
+        .app-container {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            grid-template-rows: 70px 1fr;
+            grid-template-areas: 
+                "sidebar header"
+                "sidebar main";
+            min-height: 100vh;
+        }
+        
+        /* Header Styles */
+        .app-header {
+            grid-area: header;
+            background: var(--header);
+            color: white;
+            padding: 0 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        /* Sidebar Styles */
+        .app-sidebar {
+            grid-area: sidebar;
+            background: var(--sidebar);
+            color: white;
+            padding: 2rem 0;
+            box-shadow: 3px 0 10px rgba(0, 0, 0, 0.1);
+            z-index: 200;
+            overflow-y: auto;
+        }
+        
+        .sidebar-brand {
+            padding: 0 1.5rem 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 1rem;
+        }
+        
+        .sidebar-brand h2 {
+            font-weight: 700;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .sidebar-nav {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .sidebar-nav li {
+            margin-bottom: 0.5rem;
+        }
+        
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 1.5rem;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .sidebar-nav a:hover, .sidebar-nav a.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-left: 3px solid var(--success);
+        }
+        
+        .sidebar-nav i {
+            width: 20px;
+            text-align: center;
+        }
+        
+        /* Main Content Styles */
+        .app-main {
+            grid-area: main;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+        
+        .content-section {
+            display: none;
+        }
+        
+        .content-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        /* Card Styles */
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border: none;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+        }
+        
+        .card-header {
+            background: white;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            font-weight: 600;
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-body {
+            padding: 1.5rem;
+        }
+        
+        /* Metric Cards */
+        .metric-card {
+            text-align: center;
+            padding: 1.5rem;
+        }
+        
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+        }
+        
+        .metric-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Risk Indicators */
+        .risk-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        
+        .risk-low {
+            background: var(--success);
+        }
+        
+        .risk-medium {
+            background: var(--warning);
+        }
+        
+        .risk-high {
+            background: var(--danger);
+        }
+        
+        /* Chart Containers */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        /* Risk Matrix */
+        .risk-matrix {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            margin-top: 15px;
+        }
+        
+        .risk-cell {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            font-weight: 600;
+            color: white;
+            font-size: 0.8rem;
+        }
+        
+        /* Form Styles */
+        .form-section {
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-section h5 {
+            color: var(--dark);
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .slider-label {
+            min-width: 200px;
+            margin-right: 15px;
+            font-weight: 500;
+        }
+        
+        .slider-value {
+            min-width: 40px;
+            text-align: center;
+            font-weight: 600;
+            background: var(--primary);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 20px;
+        }
+        
+        .risk-factor-slider {
+            flex: 1;
+        }
+        
+        /* Recommendations */
+        .recommendation-item {
+            padding: 1rem 1.25rem;
+            border-left: 4px solid var(--primary);
+            background: rgba(67, 97, 238, 0.05);
+            margin-bottom: 0.75rem;
+            border-radius: 0 8px 8px 0;
+            transition: all 0.3s ease;
+        }
+        
+        .recommendation-item:hover {
+            background: rgba(67, 97, 238, 0.1);
+            transform: translateX(5px);
+        }
+        
+        /* Project Table */
+        .project-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .project-table th {
+            background: rgba(0, 0, 0, 0.03);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .project-table td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        .project-table tr:hover {
+            background: rgba(0, 0, 0, 0.02);
+        }
+        
+        /* Buttons */
+        .btn {
+            border-radius: 8px;
+            padding: 0.5rem 1.25rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            border: none;
+        }
+        
+        .btn-primary:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(67, 97, 238, 0.3);
+        }
+        
+        /* Badges */
+        .badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 992px) {
+            .app-container {
+                grid-template-columns: 70px 1fr;
+            }
+            
+            .sidebar-brand h2 span, .sidebar-nav a span {
+                display: none;
+            }
+            
+            .sidebar-nav a {
+                justify-content: center;
+                padding: 1rem;
+            }
+            
+            .sidebar-nav i {
+                width: auto;
+                font-size: 1.2rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .app-container {
+                grid-template-columns: 1fr;
+                grid-template-areas: 
+                    "header"
+                    "main";
+            }
+            
+            .app-sidebar {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100%;
+                width: 250px;
+                z-index: 1000;
+            }
+            
+            .app-sidebar.mobile-open {
+                display: block;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .slider-container {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .slider-label {
+                margin-bottom: 0.5rem;
+            }
+            
+            .risk-factor-slider {
+                width: 100%;
+            }
+        }
+        
+        /* Toggle for mobile sidebar */
+        .sidebar-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar-toggle {
+                display: block;
+            }
+        }
+        
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+        }
+        
+        .toast {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            max-width: 350px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+        
+        .toast.error {
+            border-left: 4px solid var(--danger);
+        }
+        
+        .toast i {
+            font-size: 1.25rem;
+        }
+        
+        .toast.success i {
+            color: var(--success);
+        }
+        
+        .toast.error i {
+            color: var(--danger);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-title">
+                <h1 class="h3 mb-0">RiskPredict Pro</h1>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-outline-light">
+                    <i class="fas fa-bell"></i>
+                </button>
+                <button class="btn btn-outline-light">
+                    <i class="fas fa-cog"></i>
+                </button>
+                <button class="btn btn-light">
+                    <i class="fas fa-user me-2"></i> Admin
+                </button>
+                <button class="sidebar-toggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </header>
+        
+        <!-- Sidebar -->
+        <aside class="app-sidebar">
+            <div class="sidebar-brand">
+                <h2><i class="fas fa-shield-alt"></i> <span>RiskPredict</span></h2>
+            </div>
+            <ul class="sidebar-nav">
+                <li>
+                    <a href="#" class="active" data-section="dashboard">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="projects">
+                        <i class="fas fa-project-diagram"></i>
+                        <span>Projects</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="risk-assessment">
+                        <i class="fas fa-calculator"></i>
+                        <span>Risk Assessment</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="prediction">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Risk Prediction</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="recommendations">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>Recommendations</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="reports">
+                        <i class="fas fa-file-pdf"></i>
+                        <span>Reports</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="content-section active">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Project Risk Dashboard</h2>
+                    <div>
+                        <button class="btn btn-primary" id="quickAssessmentBtn">
+                            <i class="fas fa-bolt me-2"></i>Quick Assessment
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Metrics Overview -->
+                <div class="dashboard-grid mb-4">
+                    <div class="card metric-card">
+                        <div class="metric-label">Total Projects</div>
+                        <div class="metric-value text-primary" id="totalProjects">0</div>
+                        <div class="metric-desc">Active: <span id="activeProjects">0</span></div>
+                    </div>
+                    <div class="card metric-card">
+                        <div class="metric-label">Avg. Risk Score</div>
+                        <div class="metric-value text-warning" id="avgRiskScore">0.0</div>
+                        <div class="metric-desc" id="riskLevel">No Data</div>
+                    </div>
+                    <div class="card metric-card">
+                        <div class="metric-label">High Risk Projects</div>
+                        <div class="metric-value text-danger" id="highRiskProjects">0</div>
+                        <div class="metric-desc" id="highRiskPercent">0% of total</div>
+                    </div>
+                    <div class="card metric-card">
+                        <div class="metric-label">Prediction Accuracy</div>
+                        <div class="metric-value text-success" id="predictionAccuracy">87%</div>
+                        <div class="metric-desc">Based on historical data</div>
+                    </div>
+                </div>
+                
+                <!-- Charts Row -->
+                <div class="row mb-4">
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Risk Prediction Trends</span>
+                                <div class="btn-group">
+                                    <button class="btn btn-sm btn-outline-primary active" data-period="3">3 Months</button>
+                                    <button class="btn btn-sm btn-outline-primary" data-period="6">6 Months</button>
+                                    <button class="btn btn-sm btn-outline-primary" data-period="12">1 Year</button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="riskPredictionChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Risk Distribution</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="riskDistributionChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Projects and Risk Matrix -->
+                <div class="row">
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Recent Projects</span>
+                                <button class="btn btn-sm btn-primary" id="viewAllProjects">View All</button>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="project-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Project</th>
+                                                <th>Risk</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="recentProjectsTable">
+                                            <!-- Recent projects will be loaded here -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Risk Impact Matrix</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="risk-matrix">
+                                    <div class="risk-cell" style="background-color: #2ecc71;">Low</div>
+                                    <div class="risk-cell" style="background-color: #f1c40f;">Med</div>
+                                    <div class="risk-cell" style="background-color: #e67e22;">High</div>
+                                    <div class="risk-cell" style="background-color: #e74c3c;">V. High</div>
+                                    <div class="risk-cell" style="background-color: #c0392b;">Critical</div>
+                                    
+                                    <div class="risk-cell" style="background-color: #f1c40f;">Med</div>
+                                    <div class="risk-cell" style="background-color: #e67e22;">High</div>
+                                    <div class="risk-cell" style="background-color: #e74c3c;">V. High</div>
+                                    <div class="risk-cell" style="background-color: #c0392b;">Critical</div>
+                                    <div class="risk-cell" style="background-color: #7e1c13;">Extreme</div>
+                                    
+                                    <div class="risk-cell" style="background-color: #e67e22;">High</div>
+                                    <div class="risk-cell" style="background-color: #e74c3c;">V. High</div>
+                                    <div class="risk-cell" style="background-color: #c0392b;">Critical</div>
+                                    <div class="risk-cell" style="background-color: #7e1c13;">Extreme</div>
+                                    <div class="risk-cell" style="background-color: #4a0f09;">Catastrophic</div>
+                                    
+                                    <div class="risk-cell" style="background-color: #e74c3c;">V. High</div>
+                                    <div class="risk-cell" style="background-color: #c0392b;">Critical</div>
+                                    <div class="risk-cell" style="background-color: #7e1c13;">Extreme</div>
+                                    <div class="risk-cell" style="background-color: #4a0f09;">Catastrophic</div>
+                                    <div class="risk-cell" style="background-color: #2c0905;">Disastrous</div>
+                                    
+                                    <div class="risk-cell" style="background-color: #c0392b;">Critical</div>
+                                    <div class="risk-cell" style="background-color: #7e1c13;">Extreme</div>
+                                    <div class="risk-cell" style="background-color: #4a0f09;">Catastrophic</div>
+                                    <div class="risk-cell" style="background-color: #2c0905;">Disastrous</div>
+                                    <div class="risk-cell" style="background-color: #000000;">Terminal</div>
+                                </div>
+                                <div class="row mt-3 text-center">
+                                    <div class="col-6">
+                                        <small>Probability →</small>
+                                    </div>
+                                    <div class="col-6">
+                                        <small>Impact ↓</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Projects Section -->
+            <section id="projects" class="content-section">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Project Portfolio</h2>
+                    <button class="btn btn-primary" id="addProjectBtn">
+                        <i class="fas fa-plus me-2"></i>Add Project
+                    </button>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <span>All Projects</span>
+                        <div class="input-group" style="width: 300px;">
+                            <input type="text" class="form-control" placeholder="Search projects..." id="projectSearch">
+                            <button class="btn btn-outline-primary" type="button" id="searchProjects">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="project-table" id="projectsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Project Name</th>
+                                        <th>Team Size</th>
+                                        <th>Duration</th>
+                                        <th>Budget</th>
+                                        <th>Risk Score</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="projectsTableBody">
+                                    <!-- Projects will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Risk Assessment Section -->
+            <section id="risk-assessment" class="content-section">
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Project Risk Assessment</span>
+                            </div>
+                            <div class="card-body">
+                                <form id="riskAssessmentForm">
+                                    <div class="mb-4">
+                                        <label for="projectName" class="form-label">Project Name</label>
+                                        <input type="text" class="form-control" id="projectName" placeholder="Enter project name" required>
+                                    </div>
+                                    
+                                    <div class="form-section">
+                                        <h5><i class="fas fa-cogs me-2"></i>Project Parameters</h5>
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label for="teamSize" class="form-label">Team Size</label>
+                                                <input type="number" class="form-control" id="teamSize" min="1" max="50" value="5">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label for="projectDuration" class="form-label">Duration (months)</label>
+                                                <input type="number" class="form-control" id="projectDuration" min="1" max="36" value="6">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label for="projectBudget" class="form-label">Budget ($)</label>
+                                                <input type="number" class="form-control" id="projectBudget" min="1000" value="50000">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-section">
+                                        <h5><i class="fas fa-exclamation-triangle me-2"></i>Risk Factors</h5>
+                                        <p class="text-muted mb-3">Adjust the sliders to rate each risk factor (1 = Low, 10 = High)</p>
+                                        
+                                        <div class="slider-container">
+                                            <div class="slider-label">Requirements Volatility</div>
+                                            <input type="range" class="form-range risk-factor-slider" id="reqVolatility" min="1" max="10" value="5">
+                                            <div class="slider-value" id="reqVolatilityValue">5</div>
+                                        </div>
+                                        
+                                        <div class="slider-container">
+                                            <div class="slider-label">Team Experience</div>
+                                            <input type="range" class="form-range risk-factor-slider" id="teamExperience" min="1" max="10" value="5">
+                                            <div class="slider-value" id="teamExperienceValue">5</div>
+                                        </div>
+                                        
+                                        <div class="slider-container">
+                                            <div class="slider-label">Schedule Pressure</div>
+                                            <input type="range" class="form-range risk-factor-slider" id="schedulePressure" min="1" max="10" value="5">
+                                            <div class="slider-value" id="schedulePressureValue">5</div>
+                                        </div>
+                                        
+                                        <div class="slider-container">
+                                            <div class="slider-label">Technical Complexity</div>
+                                            <input type="range" class="form-range risk-factor-slider" id="techComplexity" min="1" max="10" value="5">
+                                            <div class="slider-value" id="techComplexityValue">5</div>
+                                        </div>
+                                        
+                                        <div class="slider-container">
+                                            <div class="slider-label">Stakeholder Engagement</div>
+                                            <input type="range" class="form-range risk-factor-slider" id="stakeholderEngagement" min="1" max="10" value="5">
+                                            <div class="slider-value" id="stakeholderEngagementValue">5</div>
+                                        </div>
+                                        
+                                        <div class="slider-container">
+                                            <div class="slider-label">Resource Availability</div>
+                                            <input type="range" class="form-range risk-factor-slider" id="resourceAvailability" min="1" max="10" value="5">
+                                            <div class="slider-value" id="resourceAvailabilityValue">5</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="d-flex justify-content-end mt-4">
+                                        <button type="reset" class="btn btn-outline-secondary me-2">Reset</button>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-calculator me-2"></i>Calculate Risk
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Risk Assessment Results</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="text-center mb-4">
+                                    <div class="metric-value" id="calculatedRiskScore">0.0</div>
+                                    <div class="metric-label">Overall Risk Score</div>
+                                    <div id="riskLevelIndicator" class="mt-2">
+                                        <span class="risk-indicator risk-low"></span>
+                                        <span id="riskLevelText">Low Risk</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-4">
+                                    <h6>Risk Breakdown</h6>
+                                    <div class="chart-container">
+                                        <canvas id="riskBreakdownChart"></canvas>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-grid">
+                                    <button class="btn btn-success" id="saveAssessmentBtn">
+                                        <i class="fas fa-save me-2"></i>Save Assessment
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Risk Prediction Section -->
+            <section id="prediction" class="content-section">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Risk Prediction Analytics</h2>
+                    <div class="btn-group">
+                        <button class="btn btn-outline-primary active" data-filter="all">All Projects</button>
+                        <button class="btn btn-outline-primary" data-filter="high">High Risk</button>
+                        <button class="btn btn-outline-primary" data-filter="my">My Projects</button>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Risk Prediction Model</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="advancedPredictionChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Prediction Accuracy</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="accuracyChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card mt-4">
+                            <div class="card-header">
+                                <span>Model Performance</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Accuracy</span>
+                                        <span class="fw-bold">89%</span>
+                                    </div>
+                                    <div class="progress mt-1" style="height: 8px;">
+                                        <div class="progress-bar bg-success" style="width: 89%"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Precision</span>
+                                        <span class="fw-bold">85%</span>
+                                    </div>
+                                    <div class="progress mt-1" style="height: 8px;">
+                                        <div class="progress-bar bg-info" style="width: 85%"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Recall</span>
+                                        <span class="fw-bold">92%</span>
+                                    </div>
+                                    <div class="progress mt-1" style="height: 8px;">
+                                        <div class="progress-bar bg-warning" style="width: 92%"></div>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <div class="d-flex justify-content-between">
+                                        <span>F1 Score</span>
+                                        <span class="fw-bold">88%</span>
+                                    </div>
+                                    <div class="progress mt-1" style="height: 8px;">
+                                        <div class="progress-bar bg-primary" style="width: 88%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Recommendations Section -->
+            <section id="recommendations" class="content-section">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Risk Mitigation Recommendations</h2>
+                    <button class="btn btn-primary" id="generateRecommendationsBtn">
+                        <i class="fas fa-sync-alt me-2"></i>Refresh
+                    </button>
+                </div>
+                
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Recommended Actions</span>
+                            </div>
+                            <div class="card-body">
+                                <div id="recommendationsList">
+                                    <!-- Recommendations will be loaded here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Implementation Priority</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="priorityChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card mt-4">
+                            <div class="card-header">
+                                <span>Action Plan</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <h6>Immediate Actions (1-2 weeks)</h6>
+                                    <ul class="list-group list-group-flush">
+                                        <li class="list-group-item px-0">Establish change control process</li>
+                                        <li class="list-group-item px-0">Schedule stakeholder meetings</li>
+                                    </ul>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <h6>Short-term Actions (1 month)</h6>
+                                    <ul class="list-group list-group-flush">
+                                        <li class="list-group-item px-0">Team training sessions</li>
+                                        <li class="list-group-item px-0">Resource allocation review</li>
+                                    </ul>
+                                </div>
+                                
+                                <div>
+                                    <h6>Long-term Actions (3+ months)</h6>
+                                    <ul class="list-group list-group-flush">
+                                        <li class="list-group-item px-0">Process improvement initiatives</li>
+                                        <li class="list-group-item px-0">Technology infrastructure upgrades</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Reports Section -->
+            <section id="reports" class="content-section">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Risk Management Reports</h2>
+                    <button class="btn btn-primary" id="generateReportBtn">
+                        <i class="fas fa-file-pdf me-2"></i>Generate Report
+                    </button>
+                </div>
+                
+                <div class="row">
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Report Templates</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-4">
+                                        <div class="card report-template">
+                                            <div class="card-body text-center">
+                                                <i class="fas fa-chart-bar fa-3x text-primary mb-3"></i>
+                                                <h5>Executive Summary</h5>
+                                                <p class="text-muted">High-level risk overview for stakeholders</p>
+                                                <button class="btn btn-outline-primary" data-report="executive">Generate</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-4">
+                                        <div class="card report-template">
+                                            <div class="card-body text-center">
+                                                <i class="fas fa-list-alt fa-3x text-success mb-3"></i>
+                                                <h5>Detailed Analysis</h5>
+                                                <p class="text-muted">Comprehensive risk assessment report</p>
+                                                <button class="btn btn-outline-primary" data-report="detailed">Generate</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-4">
+                                        <div class="card report-template">
+                                            <div class="card-body text-center">
+                                                <i class="fas fa-project-diagram fa-3x text-warning mb-3"></i>
+                                                <h5>Project Portfolio</h5>
+                                                <p class="text-muted">Risk status across all projects</p>
+                                                <button class="btn btn-outline-primary" data-report="portfolio">Generate</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-4">
+                                        <div class="card report-template">
+                                            <div class="card-body text-center">
+                                                <i class="fas fa-lightbulb fa-3x text-info mb-3"></i>
+                                                <h5>Mitigation Plan</h5>
+                                                <p class="text-muted">Detailed risk response strategies</p>
+                                                <button class="btn btn-outline-primary" data-report="mitigation">Generate</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <span>Recent Reports</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="list-group list-group-flush" id="recentReportsList">
+                                    <!-- Recent reports will be loaded here -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card mt-4">
+                            <div class="card-header">
+                                <span>Export Options</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-grid gap-2">
+                                    <button class="btn btn-outline-primary" id="exportPDF">
+                                        <i class="fas fa-file-pdf me-2"></i>Export as PDF
+                                    </button>
+                                    <button class="btn btn-outline-success" id="exportExcel">
+                                        <i class="fas fa-file-excel me-2"></i>Export as Excel
+                                    </button>
+                                    <button class="btn btn-outline-info" id="exportCharts">
+                                        <i class="fas fa-chart-bar me-2"></i>Export Charts
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Project Modal -->
+    <div class="modal fade" id="projectModal" tabindex="-1" aria-labelledby="projectModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="projectModalLabel">Add New Project</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="projectForm">
+                        <div class="mb-3">
+                            <label for="modalProjectName" class="form-label">Project Name</label>
+                            <input type="text" class="form-control" id="modalProjectName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalTeamSize" class="form-label">Team Size</label>
+                            <input type="number" class="form-control" id="modalTeamSize" min="1" max="50" value="5" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalDuration" class="form-label">Project Duration (months)</label>
+                            <input type="number" class="form-control" id="modalDuration" min="1" max="36" value="6" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalBudget" class="form-label">Project Budget ($)</label>
+                            <input type="number" class="form-control" id="modalBudget" min="1000" value="50000" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveProjectBtn">Save Project</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Application state
+        const state = {
+            projects: [],
+            currentAssessment: null,
+            charts: {},
+            reports: []
+        };
+
+        // DOM elements
+        let projectModal;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+        
+        function initializeApp() {
+            // Initialize Bootstrap components
+            projectModal = new bootstrap.Modal(document.getElementById('projectModal'));
+            
+            // Load data from localStorage
+            loadFromStorage();
+            
+            // Set up navigation
+            setupNavigation();
+            
+            // Initialize charts
+            initializeCharts();
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Update UI with loaded data
+            updateDashboard();
+            updateProjectsTable();
+            updateRecentReports();
+            
+            // Show welcome message
+            showToast('Welcome to RiskPredict Pro!', 'success');
+        }
+        
+        function loadFromStorage() {
+            // Load projects from localStorage
+            const storedProjects = localStorage.getItem('riskPredictProjects');
+            if (storedProjects) {
+                state.projects = JSON.parse(storedProjects);
+            } else {
+                // Load sample data if no stored projects
+                loadSampleData();
+            }
+            
+            // Load reports from localStorage
+            const storedReports = localStorage.getItem('riskPredictReports');
+            if (storedReports) {
+                state.reports = JSON.parse(storedReports);
+            }
+        }
+        
+        function saveToStorage() {
+            // Save projects to localStorage
+            localStorage.setItem('riskPredictProjects', JSON.stringify(state.projects));
+            
+            // Save reports to localStorage
+            localStorage.setItem('riskPredictReports', JSON.stringify(state.reports));
+        }
+        
+        function loadSampleData() {
+            // Sample projects for demonstration
+            state.projects = [
+                {
+                    id: generateId(),
+                    name: "E-commerce Platform",
+                    teamSize: 12,
+                    duration: 9,
+                    budget: 250000,
+                    riskScore: 8.7,
+                    status: "In Progress",
+                    riskFactors: {
+                        reqVolatility: 8,
+                        teamExperience: 4,
+                        schedulePressure: 9,
+                        techComplexity: 7,
+                        stakeholderEngagement: 6,
+                        resourceAvailability: 5
+                    },
+                    createdAt: new Date('2023-01-15')
+                },
+                {
+                    id: generateId(),
+                    name: "Mobile Banking App",
+                    teamSize: 8,
+                    duration: 6,
+                    budget: 180000,
+                    riskScore: 5.2,
+                    status: "Completed",
+                    riskFactors: {
+                        reqVolatility: 5,
+                        teamExperience: 7,
+                        schedulePressure: 6,
+                        techComplexity: 4,
+                        stakeholderEngagement: 8,
+                        resourceAvailability: 7
+                    },
+                    createdAt: new Date('2023-03-10')
+                },
+                {
+                    id: generateId(),
+                    name: "Healthcare Analytics",
+                    teamSize: 15,
+                    duration: 12,
+                    budget: 420000,
+                    riskScore: 9.1,
+                    status: "In Progress",
+                    riskFactors: {
+                        reqVolatility: 9,
+                        teamExperience: 3,
+                        schedulePressure: 8,
+                        techComplexity: 9,
+                        stakeholderEngagement: 5,
+                        resourceAvailability: 4
+                    },
+                    createdAt: new Date('2023-05-22')
+                }
+            ];
+            
+            // Save sample data to storage
+            saveToStorage();
+        }
+        
+        function setupNavigation() {
+            // Navigation between sections
+            document.querySelectorAll('.sidebar-nav a').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // Update active nav link
+                    document.querySelectorAll('.sidebar-nav a').forEach(item => {
+                        item.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                    
+                    // Show corresponding section
+                    const targetSection = this.getAttribute('data-section');
+                    document.querySelectorAll('.content-section').forEach(section => {
+                        section.classList.remove('active');
+                    });
+                    document.getElementById(targetSection).classList.add('active');
+                    
+                    // Close mobile sidebar if open
+                    document.querySelector('.app-sidebar').classList.remove('mobile-open');
+                });
+            });
+            
+            // Mobile sidebar toggle
+            document.querySelector('.sidebar-toggle').addEventListener('click', function() {
+                document.querySelector('.app-sidebar').classList.toggle('mobile-open');
+            });
+            
+            // Period buttons for charts
+            document.querySelectorAll('[data-period]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('[data-period]').forEach(b => {
+                        b.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                    
+                    // Update chart based on period
+                    const period = this.getAttribute('data-period');
+                    updatePredictionChart(period);
+                });
+            });
+            
+            // Filter buttons for prediction section
+            document.querySelectorAll('[data-filter]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('[data-filter]').forEach(b => {
+                        b.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                    
+                    // In a real app, this would filter the prediction data
+                });
+            });
+        }
+        
+        function initializeCharts() {
+            // Risk Prediction Chart
+            const riskPredictionCtx = document.getElementById('riskPredictionChart').getContext('2d');
+            state.charts.riskPrediction = new Chart(riskPredictionCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [{
+                        label: 'Predicted Risk',
+                        data: [5.2, 5.8, 6.3, 7.1, 7.5, 7.8, 7.2, 6.7, 6.1, 5.9, 5.5, 5.1],
+                        borderColor: '#4361ee',
+                        backgroundColor: 'rgba(67, 97, 238, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Actual Risk',
+                        data: [5.1, 5.9, 6.5, 7.3, 7.8, 7.5, 7.1, 6.8, 6.3, 6.0, 5.7, 5.3],
+                        borderColor: '#e63946',
+                        borderDash: [5, 5],
+                        tension: 0.4,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10,
+                            title: {
+                                display: true,
+                                text: 'Risk Score'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Risk Distribution Chart
+            const riskDistributionCtx = document.getElementById('riskDistributionChart').getContext('2d');
+            state.charts.riskDistribution = new Chart(riskDistributionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+                    datasets: [{
+                        data: [1, 1, 1], // Will be updated with real data
+                        backgroundColor: [
+                            '#2ecc71',
+                            '#f39c12',
+                            '#e74c3c'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // Risk Breakdown Chart
+            const riskBreakdownCtx = document.getElementById('riskBreakdownChart').getContext('2d');
+            state.charts.riskBreakdown = new Chart(riskBreakdownCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Requirements', 'Team', 'Schedule', 'Technical', 'Stakeholders', 'Resources'],
+                    datasets: [{
+                        label: 'Risk Score',
+                        data: [0, 0, 0, 0, 0, 0],
+                        backgroundColor: [
+                            'rgba(67, 97, 238, 0.7)',
+                            'rgba(155, 89, 182, 0.7)',
+                            'rgba(67, 97, 238, 0.7)',
+                            'rgba(155, 89, 182, 0.7)',
+                            'rgba(67, 97, 238, 0.7)',
+                            'rgba(155, 89, 182, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(67, 97, 238)',
+                            'rgb(155, 89, 182)',
+                            'rgb(67, 97, 238)',
+                            'rgb(155, 89, 182)',
+                            'rgb(67, 97, 238)',
+                            'rgb(155, 89, 182)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10
+                        }
+                    }
+                }
+            });
+            
+            // Advanced Prediction Chart
+            const advancedPredictionCtx = document.getElementById('advancedPredictionChart').getContext('2d');
+            state.charts.advancedPrediction = new Chart(advancedPredictionCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+                    datasets: [{
+                        label: 'Predicted Risk',
+                        data: [6.2, 6.8, 7.3, 7.1],
+                        borderColor: '#4361ee',
+                        backgroundColor: 'rgba(67, 97, 238, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Confidence Interval (Upper)',
+                        data: [7.1, 7.7, 8.2, 7.9],
+                        borderColor: '#4361ee',
+                        borderDash: [5, 5],
+                        backgroundColor: 'transparent',
+                        tension: 0.4,
+                        fill: false
+                    }, {
+                        label: 'Confidence Interval (Lower)',
+                        data: [5.3, 5.9, 6.4, 6.3],
+                        borderColor: '#4361ee',
+                        borderDash: [5, 5],
+                        backgroundColor: 'transparent',
+                        tension: 0.4,
+                        fill: '+1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10
+                        }
+                    }
+                }
+            });
+            
+            // Accuracy Chart
+            const accuracyCtx = document.getElementById('accuracyChart').getContext('2d');
+            state.charts.accuracy = new Chart(accuracyCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Correct', 'Incorrect'],
+                    datasets: [{
+                        data: [89, 11],
+                        backgroundColor: [
+                            '#2ecc71',
+                            '#e74c3c'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // Priority Chart
+            const priorityCtx = document.getElementById('priorityChart').getContext('2d');
+            state.charts.priority = new Chart(priorityCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Critical', 'High', 'Medium', 'Low'],
+                    datasets: [{
+                        label: 'Recommendations',
+                        data: [3, 5, 7, 2],
+                        backgroundColor: [
+                            'rgba(231, 76, 60, 0.7)',
+                            'rgba(243, 156, 18, 0.7)',
+                            'rgba(52, 152, 219, 0.7)',
+                            'rgba(46, 204, 113, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(231, 76, 60)',
+                            'rgb(243, 156, 18)',
+                            'rgb(52, 152, 219)',
+                            'rgb(46, 204, 113)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            // Update charts with real data
+            updateChartsWithProjectData();
+        }
+        
+        function updateChartsWithProjectData() {
+            if (state.projects.length === 0) return;
+            
+            // Update risk distribution chart
+            const lowRiskCount = state.projects.filter(p => p.riskScore < 4).length;
+            const mediumRiskCount = state.projects.filter(p => p.riskScore >= 4 && p.riskScore < 7).length;
+            const highRiskCount = state.projects.filter(p => p.riskScore >= 7).length;
+            
+            state.charts.riskDistribution.data.datasets[0].data = [lowRiskCount, mediumRiskCount, highRiskCount];
+            state.charts.riskDistribution.update();
+        }
+        
+        function updatePredictionChart(period) {
+            // This would update the prediction chart based on the selected period
+            // For now, we'll just simulate different data based on period
+            let data;
+            
+            switch(period) {
+                case '3':
+                    data = [6.5, 6.8, 7.2];
+                    break;
+                case '6':
+                    data = [6.2, 6.5, 6.9, 7.3, 7.1, 6.8];
+                    break;
+                case '12':
+                default:
+                    data = [5.2, 5.8, 6.3, 7.1, 7.5, 7.8, 7.2, 6.7, 6.1, 5.9, 5.5, 5.1];
+                    break;
+            }
+            
+            state.charts.riskPrediction.data.datasets[0].data = data;
+            state.charts.riskPrediction.update();
+        }
+        
+        function setupEventListeners() {
+            // Risk assessment form submission
+            document.getElementById('riskAssessmentForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                calculateRisk();
+            });
+            
+            // Slider value updates
+            document.querySelectorAll('.risk-factor-slider').forEach(slider => {
+                slider.addEventListener('input', function() {
+                    const valueId = this.id + 'Value';
+                    document.getElementById(valueId).textContent = this.value;
+                });
+            });
+            
+            // Save assessment button
+            document.getElementById('saveAssessmentBtn').addEventListener('click', function() {
+                saveAssessment();
+            });
+            
+            // Add project button
+            document.getElementById('addProjectBtn').addEventListener('click', function() {
+                document.getElementById('projectForm').reset();
+                document.getElementById('projectModalLabel').textContent = 'Add New Project';
+                document.getElementById('saveProjectBtn').textContent = 'Save Project';
+                document.getElementById('saveProjectBtn').removeAttribute('data-edit-index');
+                projectModal.show();
+            });
+            
+            // Save project button
+            document.getElementById('saveProjectBtn').addEventListener('click', function() {
+                saveProject();
+            });
+            
+            // Quick assessment button
+            document.getElementById('quickAssessmentBtn').addEventListener('click', function() {
+                // Navigate to risk assessment section
+                document.querySelector('a[data-section="risk-assessment"]').click();
+            });
+            
+            // View all projects button
+            document.getElementById('viewAllProjects').addEventListener('click', function() {
+                document.querySelector('a[data-section="projects"]').click();
+            });
+            
+            // Generate recommendations button
+            document.getElementById('generateRecommendationsBtn').addEventListener('click', function() {
+                generateRecommendations();
+            });
+            
+            // Generate report button
+            document.getElementById('generateReportBtn').addEventListener('click', function() {
+                generateReport('comprehensive');
+            });
+            
+            // Report template buttons
+            document.querySelectorAll('[data-report]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const reportType = this.getAttribute('data-report');
+                    generateReport(reportType);
+                });
+            });
+            
+            // Export buttons
+            document.getElementById('exportPDF').addEventListener('click', function() {
+                exportToPDF();
+            });
+            
+            document.getElementById('exportExcel').addEventListener('click', function() {
+                exportToExcel();
+            });
+            
+            document.getElementById('exportCharts').addEventListener('click', function() {
+                exportCharts();
+            });
+            
+            // Project search
+            document.getElementById('searchProjects').addEventListener('click', function() {
+                searchProjects();
+            });
+            
+            document.getElementById('projectSearch').addEventListener('keyup', function(e) {
+                if (e.key === 'Enter') {
+                    searchProjects();
+                }
+            });
+        }
+        
+        function calculateRisk() {
+            // Get values from sliders
+            const reqVolatility = parseInt(document.getElementById('reqVolatility').value);
+            const teamExperience = parseInt(document.getElementById('teamExperience').value);
+            const schedulePressure = parseInt(document.getElementById('schedulePressure').value);
+            const techComplexity = parseInt(document.getElementById('techComplexity').value);
+            const stakeholderEngagement = parseInt(document.getElementById('stakeholderEngagement').value);
+            const resourceAvailability = parseInt(document.getElementById('resourceAvailability').value);
+            
+            // Calculate weighted risk score
+            const riskScore = (
+                reqVolatility * 0.2 +
+                (11 - teamExperience) * 0.15 +
+                schedulePressure * 0.2 +
+                techComplexity * 0.2 +
+                (11 - stakeholderEngagement) * 0.15 +
+                (11 - resourceAvailability) * 0.1
+            ).toFixed(1);
+            
+            // Store current assessment
+            state.currentAssessment = {
+                projectName: document.getElementById('projectName').value,
+                teamSize: document.getElementById('teamSize').value,
+                duration: document.getElementById('projectDuration').value,
+                budget: document.getElementById('projectBudget').value,
+                riskScore: parseFloat(riskScore),
+                riskFactors: {
+                    reqVolatility: reqVolatility,
+                    teamExperience: teamExperience,
+                    schedulePressure: schedulePressure,
+                    techComplexity: techComplexity,
+                    stakeholderEngagement: stakeholderEngagement,
+                    resourceAvailability: resourceAvailability
+                },
+                recommendations: generateRecommendationsData(
+                    reqVolatility, teamExperience, schedulePressure, 
+                    techComplexity, stakeholderEngagement, resourceAvailability
+                )
+            };
+            
+            // Update UI with calculated risk
+            document.getElementById('calculatedRiskScore').textContent = riskScore;
+            
+            // Update risk level indicator
+            const riskLevelIndicator = document.getElementById('riskLevelIndicator');
+            const riskLevelText = document.getElementById('riskLevelText');
+            
+            riskLevelIndicator.innerHTML = '';
+            let riskLevel, riskColor;
+            
+            if (riskScore < 4) {
+                riskLevel = 'Low Risk';
+                riskColor = 'risk-low';
+            } else if (riskScore < 7) {
+                riskLevel = 'Medium Risk';
+                riskColor = 'risk-medium';
+            } else {
+                riskLevel = 'High Risk';
+                riskColor = 'risk-high';
+            }
+            
+            riskLevelIndicator.innerHTML = `<span class="risk-indicator ${riskColor}"></span> ${riskLevel}`;
+            riskLevelText.textContent = riskLevel;
+            
+            // Update risk breakdown chart
+            state.charts.riskBreakdown.data.datasets[0].data = [
+                reqVolatility,
+                11 - teamExperience,
+                schedulePressure,
+                techComplexity,
+                11 - stakeholderEngagement,
+                11 - resourceAvailability
+            ];
+            state.charts.riskBreakdown.update();
+            
+            // Generate and display recommendations
+            displayRecommendations(state.currentAssessment.recommendations);
+            
+            showToast('Risk assessment completed successfully!', 'success');
+        }
+        
+        function generateRecommendationsData(reqVolatility, teamExperience, schedulePressure, techComplexity, stakeholderEngagement, resourceAvailability) {
+            let recommendations = [];
+            
+            if (reqVolatility >= 7) {
+                recommendations.push({
+                    text: "Implement a change control board to manage requirements changes systematically.",
+                    priority: "high"
+                });
+                recommendations.push({
+                    text: "Create a requirements baseline and implement a formal change management process.",
+                    priority: "medium"
+                });
+            } else if (reqVolatility >= 5) {
+                recommendations.push({
+                    text: "Establish clear requirements documentation and version control.",
+                    priority: "medium"
+                });
+            }
+            
+            if (teamExperience <= 4) {
+                recommendations.push({
+                    text: "Provide additional training and mentoring for less experienced team members.",
+                    priority: "high"
+                });
+                recommendations.push({
+                    text: "Pair inexperienced team members with senior developers for knowledge transfer.",
+                    priority: "medium"
+                });
+            } else if (teamExperience <= 6) {
+                recommendations.push({
+                    text: "Consider cross-training to build redundancy in key skill areas.",
+                    priority: "low"
+                });
+            }
+            
+            if (schedulePressure >= 7) {
+                recommendations.push({
+                    text: "Consider breaking the project into phases or negotiating for more realistic deadlines.",
+                    priority: "high"
+                });
+                recommendations.push({
+                    text: "Implement agile methodologies with shorter sprint cycles for better adaptability.",
+                    priority: "medium"
+                });
+            } else if (schedulePressure >= 5) {
+                recommendations.push({
+                    text: "Create a detailed project schedule with clear milestones and buffer time.",
+                    priority: "medium"
+                });
+            }
+            
+            if (techComplexity >= 7) {
+                recommendations.push({
+                    text: "Conduct proof-of-concept exercises for complex technical components before full implementation.",
+                    priority: "high"
+                });
+                recommendations.push({
+                    text: "Consider bringing in external technical experts for consultation on complex areas.",
+                    priority: "medium"
+                });
+            } else if (techComplexity >= 5) {
+                recommendations.push({
+                    text: "Document technical architecture and design decisions thoroughly.",
+                    priority: "low"
+                });
+            }
+            
+            if (stakeholderEngagement <= 4) {
+                recommendations.push({
+                    text: "Schedule regular stakeholder meetings and create a communication plan to improve engagement.",
+                    priority: "high"
+                });
+                recommendations.push({
+                    text: "Assign a dedicated stakeholder manager to maintain regular contact with key stakeholders.",
+                    priority: "medium"
+                });
+            } else if (stakeholderEngagement <= 6) {
+                recommendations.push({
+                    text: "Create a stakeholder engagement plan with clear communication channels and frequency.",
+                    priority: "medium"
+                });
+            }
+            
+            if (resourceAvailability <= 4) {
+                recommendations.push({
+                    text: "Develop a resource contingency plan and identify backup resources.",
+                    priority: "high"
+                });
+                recommendations.push({
+                    text: "Consider outsourcing non-critical tasks to address resource constraints.",
+                    priority: "medium"
+                });
+            } else if (resourceAvailability <= 6) {
+                recommendations.push({
+                    text: "Create a resource allocation plan with clear priorities and dependencies.",
+                    priority: "medium"
+                });
+            }
+            
+            // If no specific high-risk areas, provide general advice
+            if (recommendations.length === 0) {
+                recommendations.push({
+                    text: "Continue with current risk management practices. Monitor key risk indicators regularly.",
+                    priority: "low"
+                });
+                recommendations.push({
+                    text: "Maintain regular project status reviews and risk assessment updates.",
+                    priority: "low"
+                });
+            }
+            
+            return recommendations;
+        }
+        
+        function displayRecommendations(recommendations) {
+            const recommendationsList = document.getElementById('recommendationsList');
+            recommendationsList.innerHTML = '';
+            
+            recommendations.forEach(rec => {
+                const div = document.createElement('div');
+                div.className = 'recommendation-item';
+                div.innerHTML = `
+                    <div class="d-flex align-items-center">
+                        <span class="risk-indicator risk-${rec.priority} me-2"></span>
+                        <span>${rec.text}</span>
+                    </div>
+                `;
+                recommendationsList.appendChild(div);
+            });
+        }
+        
+        function generateRecommendations() {
+            // This would regenerate recommendations based on current data
+            // For now, we'll just show a message
+            showToast('Recommendations refreshed based on latest data', 'success');
+        }
+        
+        function saveAssessment() {
+            if (!state.currentAssessment) {
+                showToast('Please complete a risk assessment first', 'error');
+                return;
+            }
+            
+            // Create a new project from the assessment
+            const newProject = {
+                id: generateId(),
+                name: state.currentAssessment.projectName,
+                teamSize: parseInt(state.currentAssessment.teamSize),
+                duration: parseInt(state.currentAssessment.duration),
+                budget: parseInt(state.currentAssessment.budget),
+                riskScore: state.currentAssessment.riskScore,
+                status: "Planning",
+                riskFactors: state.currentAssessment.riskFactors,
+                createdAt: new Date()
+            };
+            
+            // Add to projects
+            state.projects.push(newProject);
+            
+            // Save to storage
+            saveToStorage();
+            
+            // Update UI
+            updateDashboard();
+            updateProjectsTable();
+            
+            // Reset form
+            document.getElementById('riskAssessmentForm').reset();
+            
+            // Reset current assessment
+            state.currentAssessment = null;
+            
+            // Reset risk breakdown chart
+            state.charts.riskBreakdown.data.datasets[0].data = [0, 0, 0, 0, 0, 0];
+            state.charts.riskBreakdown.update();
+            
+            // Reset results display
+            document.getElementById('calculatedRiskScore').textContent = '0.0';
+            document.getElementById('riskLevelIndicator').innerHTML = '<span class="risk-indicator risk-low"></span> Low Risk';
+            document.getElementById('riskLevelText').textContent = 'Low Risk';
+            
+            showToast('Project assessment saved successfully!', 'success');
+        }
+        
+        function saveProject() {
+            const projectName = document.getElementById('modalProjectName').value;
+            const teamSize = document.getElementById('modalTeamSize').value;
+            const duration = document.getElementById('modalDuration').value;
+            const budget = document.getElementById('modalBudget').value;
+            
+            if (!projectName) {
+                showToast('Please enter a project name', 'error');
+                return;
+            }
+            
+            // Check if we're editing an existing project
+            const editIndex = document.getElementById('saveProjectBtn').getAttribute('data-edit-index');
+            
+            if (editIndex !== null) {
+                // Update existing project
+                state.projects[editIndex].name = projectName;
+                state.projects[editIndex].teamSize = teamSize;
+                state.projects[editIndex].duration = duration;
+                state.projects[editIndex].budget = budget;
+                
+                showToast('Project updated successfully!', 'success');
+            } else {
+                // Generate a random risk score for demonstration
+                const riskScore = (Math.random() * 10).toFixed(1);
+                
+                // Add project to the list
+                state.projects.push({
+                    id: generateId(),
+                    name: projectName,
+                    teamSize: parseInt(teamSize),
+                    duration: parseInt(duration),
+                    budget: parseInt(budget),
+                    riskScore: parseFloat(riskScore),
+                    status: 'Planning',
+                    createdAt: new Date()
+                });
+                
+                showToast('Project added successfully!', 'success');
+            }
+            
+            // Save to storage
+            saveToStorage();
+            
+            // Update UI
+            updateProjectsTable();
+            updateDashboard();
+            
+            // Close modal
+            projectModal.hide();
+        }
+        
+        function updateProjectsTable() {
+            const projectsTableBody = document.getElementById('projectsTableBody');
+            projectsTableBody.innerHTML = '';
+            
+            state.projects.forEach((project, index) => {
+                const row = document.createElement('tr');
+                
+                // Determine risk level
+                let riskLevel, riskClass;
+                if (project.riskScore < 4) {
+                    riskLevel = 'Low';
+                    riskClass = 'risk-low';
+                } else if (project.riskScore < 7) {
+                    riskLevel = 'Medium';
+                    riskClass = 'risk-medium';
+                } else {
+                    riskLevel = 'High';
+                    riskClass = 'risk-high';
+                }
+                
+                row.innerHTML = `
+                    <td>${project.name}</td>
+                    <td>${project.teamSize}</td>
+                    <td>${project.duration} months</td>
+                    <td>$${project.budget.toLocaleString()}</td>
+                    <td>
+                        <span class="risk-indicator ${riskClass}"></span> ${project.riskScore}
+                    </td>
+                    <td><span class="badge bg-primary">${project.status}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick="viewProject(${index})">View</button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteProject(${index})">Delete</button>
+                    </td>
+                `;
+                
+                projectsTableBody.appendChild(row);
+            });
+            
+            // Update recent projects table
+            updateRecentProjectsTable();
+        }
+        
+        function updateRecentProjectsTable() {
+            const recentProjectsTable = document.getElementById('recentProjectsTable');
+            recentProjectsTable.innerHTML = '';
+            
+            // Get recent projects (last 3)
+            const recentProjects = [...state.projects]
+                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                .slice(0, 3);
+            
+            recentProjects.forEach(project => {
+                const row = document.createElement('tr');
+                
+                // Determine risk level
+                let riskClass;
+                if (project.riskScore < 4) {
+                    riskClass = 'risk-low';
+                } else if (project.riskScore < 7) {
+                    riskClass = 'risk-medium';
+                } else {
+                    riskClass = 'risk-high';
+                }
+                
+                row.innerHTML = `
+                    <td>${project.name}</td>
+                    <td>
+                        <span class="risk-indicator ${riskClass}"></span> ${project.riskScore}
+                    </td>
+                    <td><span class="badge bg-primary">${project.status}</span></td>
+                `;
+                
+                recentProjectsTable.appendChild(row);
+            });
+        }
+        
+        function updateDashboard() {
+            const totalProjects = state.projects.length;
+            const activeProjects = state.projects.filter(p => p.status === 'In Progress' || p.status === 'Planning').length;
+            
+            let totalRiskScore = 0;
+            let highRiskCount = 0;
+            
+            state.projects.forEach(project => {
+                totalRiskScore += parseFloat(project.riskScore);
+                if (project.riskScore >= 7) {
+                    highRiskCount++;
+                }
+            });
+            
+            const avgRiskScore = totalProjects > 0 ? (totalRiskScore / totalProjects).toFixed(1) : '0.0';
+            const highRiskPercent = totalProjects > 0 ? ((highRiskCount / totalProjects) * 100).toFixed(1) : '0';
+            
+            // Update UI
+            document.getElementById('totalProjects').textContent = totalProjects;
+            document.getElementById('activeProjects').textContent = activeProjects;
+            document.getElementById('avgRiskScore').textContent = avgRiskScore;
+            document.getElementById('highRiskProjects').textContent = highRiskCount;
+            document.getElementById('highRiskPercent').textContent = `${highRiskPercent}% of total`;
+            
+            // Update risk level text
+            let riskLevelText = 'No Data';
+            if (totalProjects > 0) {
+                if (avgRiskScore < 4) {
+                    riskLevelText = 'Low Risk';
+                } else if (avgRiskScore < 7) {
+                    riskLevelText = 'Medium Risk';
+                } else {
+                    riskLevelText = 'High Risk';
+                }
+            }
+            document.getElementById('riskLevel').textContent = riskLevelText;
+            
+            // Update charts with new data
+            updateChartsWithProjectData();
+        }
+        
+        function viewProject(index) {
+            const project = state.projects[index];
+            alert(`Project Details:\n\nName: ${project.name}\nTeam Size: ${project.teamSize}\nDuration: ${project.duration} months\nBudget: $${project.budget.toLocaleString()}\nRisk Score: ${project.riskScore}\nStatus: ${project.status}`);
+        }
+        
+        function deleteProject(index) {
+            if (confirm('Are you sure you want to delete this project?')) {
+                state.projects.splice(index, 1);
+                saveToStorage();
+                updateProjectsTable();
+                updateDashboard();
+                showToast('Project deleted successfully', 'success');
+            }
+        }
+        
+        function searchProjects() {
+            const searchTerm = document.getElementById('projectSearch').value.toLowerCase();
+            const filteredProjects = state.projects.filter(project => 
+                project.name.toLowerCase().includes(searchTerm)
+            );
+            
+            const projectsTableBody = document.getElementById('projectsTableBody');
+            projectsTableBody.innerHTML = '';
+            
+            filteredProjects.forEach((project, index) => {
+                const row = document.createElement('tr');
+                
+                // Determine risk level
+                let riskLevel, riskClass;
+                if (project.riskScore < 4) {
+                    riskLevel = 'Low';
+                    riskClass = 'risk-low';
+                } else if (project.riskScore < 7) {
+                    riskLevel = 'Medium';
+                    riskClass = 'risk-medium';
+                } else {
+                    riskLevel = 'High';
+                    riskClass = 'risk-high';
+                }
+                
+                row.innerHTML = `
+                    <td>${project.name}</td>
+                    <td>${project.teamSize}</td>
+                    <td>${project.duration} months</td>
+                    <td>$${project.budget.toLocaleString()}</td>
+                    <td>
+                        <span class="risk-indicator ${riskClass}"></span> ${project.riskScore}
+                    </td>
+                    <td><span class="badge bg-primary">${project.status}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick="viewProject(${state.projects.indexOf(project)})">View</button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteProject(${state.projects.indexOf(project)})">Delete</button>
+                    </td>
+                `;
+                
+                projectsTableBody.appendChild(row);
+            });
+        }
+        
+        function generateReport(type) {
+            // Create a new report
+            const report = {
+                id: generateId(),
+                type: type,
+                title: `${type.charAt(0).toUpperCase() + type.slice(1)} Risk Report`,
+                generatedAt: new Date(),
+                data: {
+                    totalProjects: state.projects.length,
+                    highRiskProjects: state.projects.filter(p => p.riskScore >= 7).length,
+                    avgRiskScore: state.projects.reduce((sum, p) => sum + p.riskScore, 0) / state.projects.length
+                }
+            };
+            
+            // Add to reports
+            state.reports.unshift(report);
+            
+            // Save to storage
+            saveToStorage();
+            
+            // Update recent reports
+            updateRecentReports();
+            
+            showToast(`${report.title} generated successfully!`, 'success');
+        }
+        
+        function updateRecentReports() {
+            const recentReportsList = document.getElementById('recentReportsList');
+            recentReportsList.innerHTML = '';
+            
+            // Get recent reports (last 3)
+            const recentReports = state.reports.slice(0, 3);
+            
+            recentReports.forEach(report => {
+                const div = document.createElement('div');
+                div.className = 'list-group-item d-flex justify-content-between align-items-center';
+                div.innerHTML = `
+                    <div>
+                        <h6 class="mb-0">${report.title}</h6>
+                        <small class="text-muted">Generated ${formatDate(report.generatedAt)}</small>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary" onclick="downloadReport('${report.id}')">
+                        <i class="fas fa-download"></i>
+                    </button>
+                `;
+                recentReportsList.appendChild(div);
+            });
+        }
+        
+        function downloadReport(reportId) {
+            const report = state.reports.find(r => r.id === reportId);
+            if (report) {
+                // In a real application, this would generate and download the actual report
+                // For now, we'll just show a message
+                showToast(`Downloading ${report.title}...`, 'success');
+                
+                // Simulate download delay
+                setTimeout(() => {
+                    showToast(`${report.title} downloaded successfully!`, 'success');
+                }, 1500);
+            }
+        }
+        
+        function exportToPDF() {
+            // Create a new jsPDF instance
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            
+            // Add title
+            doc.setFontSize(20);
+            doc.setTextColor(44, 62, 80);
+            doc.text('Software Project Risk Management Report', 105, 20, { align: 'center' });
+            
+            // Add date
+            doc.setFontSize(12);
+            doc.setTextColor(100, 100, 100);
+            const today = new Date();
+            doc.text(`Generated on: ${today.toLocaleDateString()}`, 105, 30, { align: 'center' });
+            
+            let yPosition = 45;
+            
+            // Add project metrics
+            doc.setFontSize(16);
+            doc.setTextColor(44, 62, 80);
+            doc.text('Project Portfolio Overview', 20, yPosition);
+            yPosition += 10;
+            
+            doc.setFontSize(12);
+            doc.setTextColor(0, 0, 0);
+            doc.text(`Total Projects: ${state.projects.length}`, 20, yPosition);
+            doc.text(`Active Projects: ${state.projects.filter(p => p.status === 'In Progress' || p.status === 'Planning').length}`, 100, yPosition);
+            yPosition += 7;
+            
+            let totalRiskScore = 0;
+            let highRiskCount = 0;
+            state.projects.forEach(project => {
+                totalRiskScore += parseFloat(project.riskScore);
+                if (project.riskScore >= 7) highRiskCount++;
+            });
+            const avgRiskScore = state.projects.length > 0 ? (totalRiskScore / state.projects.length).toFixed(1) : '0.0';
+            
+            doc.text(`Average Risk Score: ${avgRiskScore}`, 20, yPosition);
+            doc.text(`High Risk Projects: ${highRiskCount}`, 100, yPosition);
+            yPosition += 10;
+            
+            // Add project list
+            if (yPosition > 220) {
+                doc.addPage();
+                yPosition = 20;
+            }
+            
+            doc.setFontSize(16);
+            doc.setTextColor(44, 62, 80);
+            doc.text('Project List', 20, yPosition);
+            yPosition += 10;
+            
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0);
+            
+            // Table header
+            doc.setFillColor(44, 62, 80);
+            doc.setTextColor(255, 255, 255);
+            doc.rect(20, yPosition, 170, 8, 'F');
+            doc.text('Project Name', 25, yPosition + 5);
+            doc.text('Team', 80, yPosition + 5);
+            doc.text('Duration', 100, yPosition + 5);
+            doc.text('Budget', 125, yPosition + 5);
+            doc.text('Risk Score', 155, yPosition + 5);
+            doc.text('Status', 175, yPosition + 5);
+            yPosition += 8;
+            
+            // Table rows
+            doc.setTextColor(0, 0, 0);
+            state.projects.forEach((project, index) => {
+                if (yPosition > 250) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+                
+                // Alternate row colors
+                if (index % 2 === 0) {
+                    doc.setFillColor(240, 240, 240);
+                    doc.rect(20, yPosition, 170, 8, 'F');
+                }
+                
+                doc.text(project.name.substring(0, 20), 25, yPosition + 5);
+                doc.text(project.teamSize.toString(), 80, yPosition + 5);
+                doc.text(`${project.duration} m`, 100, yPosition + 5);
+                doc.text(`$${parseInt(project.budget/1000)}k`, 125, yPosition + 5);
+                
+                // Color code risk scores
+                if (project.riskScore < 4) {
+                    doc.setTextColor(46, 204, 113); // Green
+                } else if (project.riskScore < 7) {
+                    doc.setTextColor(243, 156, 18); // Orange
+                } else {
+                    doc.setTextColor(231, 76, 60); // Red
+                }
+                
+                doc.text(project.riskScore.toString(), 155, yPosition + 5);
+                doc.setTextColor(0, 0, 0);
+                doc.text(project.status, 175, yPosition + 5);
+                
+                yPosition += 8;
+            });
+            
+            // Add footer
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(10);
+                doc.setTextColor(150, 150, 150);
+                doc.text(`Page ${i} of ${pageCount}`, 105, 285, { align: 'center' });
+                doc.text('Generated by RiskPredict Pro', 105, 290, { align: 'center' });
+            }
+            
+            // Save the PDF
+            doc.save('Project_Risk_Management_Report.pdf');
+            showToast('PDF report exported successfully!', 'success');
+        }
+        
+        function exportToExcel() {
+            // In a real application, this would generate an Excel file
+            // For now, we'll simulate the export
+            showToast('Excel export functionality would be implemented here', 'success');
+        }
+        
+        function exportCharts() {
+            // In a real application, this would export the charts as images
+            // For now, we'll simulate the export
+            showToast('Chart export functionality would be implemented here', 'success');
+        }
+        
+        function showToast(message, type) {
+            const toastContainer = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'}"></i>
+                <div>${message}</div>
+            `;
+            
+            toastContainer.appendChild(toast);
+            
+            // Remove toast after 5 seconds
+            setTimeout(() => {
+                toast.remove();
+            }, 5000);
+        }
+        
+        function generateId() {
+            return '_' + Math.random().toString(36).substr(2, 9);
+        }
+        
+        function formatDate(date) {
+            return new Date(date).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+    </script>
+</body>
+</html>
